@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Trading Backtester</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css" />
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body class="bg-light">
+<div class="container mt-5">
+    <h1 class="mb-4">Trading Backtester</h1>
+
+    <form method="POST" class="row g-3">
+        <div class="col-md-3">
+            <select id="ticker-select" name="ticker" class="form-select" required>
+                {% for t in tickers %}
+                <option value="{{ t }}" {% if t == ticker %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="from_date" class="form-control" value="{{ from_date or '' }}" required>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="to_date" class="form-control" value="{{ to_date or '' }}" required>
+        </div>
+        <div class="col-md-2">
+            <select name="interval" class="form-select" required>
+                <option value="1h" {% if interval == '1h' %}selected{% endif %}>1 Hour</option>
+                <option value="4h" {% if interval == '4h' %}selected{% endif %}>4 Hour</option>
+                <option value="1d" {% if interval == '1d' %}selected{% endif %}>1 Day</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">Analyze</button>
+        </div>
+    </form>
+
+    {% if results %}
+    <div class="mt-5 card p-4">
+        <h4>Performance Summary for {{ ticker }}</h4>
+        <ul>
+            <li><strong>Final Portfolio Value:</strong> ${{ results.final_value }}</li>
+            <li><strong>Buy & Hold Return:</strong> {{ results.buy_and_hold_return }}%</li>
+            <li><strong>Total Trades:</strong> {{ results.num_trades }}</li>
+            <li><strong>Max Profit:</strong> ${{ results.max_profit }}</li>
+            <li><strong>Max Loss:</strong> ${{ results.max_loss }}</li>
+            <li><strong>Avg Profit:</strong> ${{ results.avg_profit }}</li>
+            <li><strong>Avg Loss:</strong> ${{ results.avg_loss }}</li>
+            <li><strong>Expectancy:</strong> ${{ results.expectancy }}</li>
+        </ul>
+
+        {% set equity_values = results.equity_curve['values'] %}
+        {% if equity_values and equity_values | length > 1 %}
+
+        <h5 class="mt-4">Equity Curve</h5>
+        <div id="equityChart" style="height: 400px;"></div>
+        {% else %}
+        <p class="text-muted">No equity curve to display.</p>
+        {% endif %}
+
+        <h5 class="mt-4">Trade History</h5>
+        <table id="trades-table" class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Entry Time</th>
+                    <th>Exit Time</th>
+                    <th>Entry Price</th>
+                    <th>Exit Price</th>
+                    <th>Direction</th>
+                    <th>PnL</th>
+                    <th>Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trade in results.trades %}
+                <tr>
+                    <td>{{ trade.entry_time }}</td>
+                    <td>{{ trade.exit_time }}</td>
+                    <td>{{ trade.entry_price }}</td>
+                    <td>{{ trade.exit_price }}</td>
+                    <td>{{ trade.direction }}</td>
+                    <td>{{ trade.pnl }}</td>
+                    <td>{{ trade.balance }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+<script>
+  $(document).ready(function () {
+    $('#trades-table').DataTable({
+      order: [[0, 'asc']],
+      pageLength: 1000,
+      lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]]
+    });
+  });
+</script>
+{% if results and results.equity_curve and results.equity_curve['values'] | length > 1 %}
+    {% set equity_values = results.equity_curve['values'] %}
+
+<script>
+    const strategyValues = {{ equity_values | tojson }};
+    const initialCapital = {{ results.initial_capital }};
+    const buyHoldReturn = {{ results.buy_and_hold_return }};
+    const x = strategyValues.map((_, i) => i + 1);
+  
+    // Generate buy & hold line
+    const buyHoldEnd = initialCapital * (1 + buyHoldReturn / 100);
+    const buyHoldLine = strategyValues.map((_, i, arr) =>
+      initialCapital + (buyHoldEnd - initialCapital) * (i / (arr.length - 1))
+    );
+  
+    const data = [
+      {
+        x: x,
+        y: strategyValues,
+        type: "scatter",
+        mode: "lines+markers",
+        name: "Strategy Equity",
+        line: { color: "blue" }
+      },
+      {
+        x: x,
+        y: buyHoldLine,
+        type: "scatter",
+        mode: "lines",
+        name: "Buy & Hold",
+        line: { dash: "dash", color: "green" }
+      }
+    ];
+  
+    Plotly.newPlot("equityChart", data, {
+      title: "Equity Curve vs Buy & Hold",
+      xaxis: { title: "Trade Index", tickmode: "linear" },
+      yaxis: { title: "Capital ($)" },
+      legend: { orientation: "h", y: -0.3 },
+      margin: { t: 40 }
+    });
+  </script>
+{% else %}
+<p class="text-muted">No equity data available.</p>
+{% endif %}
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+    "tickers": ["AAPL", "MSFT", "GOOGL", "AMZN", "TSLA", "NVDA", "META", "NFLX", "AMD", "INTC",
+                "BABA", "V", "MA", "PYPL", "ADBE", "CRM", "ORCL", "CSCO", "PEP", "KO",
+                "XOM", "CVX", "WMT", "JNJ", "PFE", "MRNA", "T", "VZ", "DIS", "BA",
+                "NKE", "MCD", "SBUX", "HD", "LOW", "COST", "TGT", "WFC", "JPM", "BAC",
+                "GS", "MS", "AMAT", "QCOM", "TXN", "UNH", "LLY", "ABBV", "GE", "F"]
+  }
+  
